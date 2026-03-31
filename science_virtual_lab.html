@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Virtual Science Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --border: #1e2d40;
+    --accent-chem: #00e5ff;
+    --accent-bio: #69ff47;
+    --accent-phys: #ff6b6b;
+    --accent-quiz: #ffd93d;
+    --text: #e8edf5;
+    --muted: #6b7a99;
+    --glow-chem: 0 0 20px rgba(0,229,255,0.3);
+    --glow-bio: 0 0 20px rgba(105,255,71,0.3);
+    --glow-phys: 0 0 20px rgba(255,107,107,0.3);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- BACKGROUND GRID ---- */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events:none; z-index:0;
+  }
+
+  /* ---- NAV ---- */
+  nav {
+    position: sticky; top:0; z-index:100;
+    background: rgba(10,14,26,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items:center; gap:2rem;
+    height: 64px;
+  }
+
+  .nav-logo {
+    font-family:'Space Mono',monospace;
+    font-weight:700; font-size:1.1rem;
+    color: var(--accent-chem);
+    letter-spacing:-0.05em;
+    margin-right: auto;
+    text-shadow: var(--glow-chem);
+  }
+
+  .nav-logo span { color: var(--text); }
+
+  nav a {
+    color: var(--muted); text-decoration:none;
+    font-size:0.85rem; font-weight:600;
+    letter-spacing:0.05em; text-transform:uppercase;
+    transition: color 0.2s;
+    cursor:pointer;
+  }
+  nav a:hover, nav a.active { color: var(--text); }
+
+  /* ---- HERO ---- */
+  .hero {
+    position: relative; z-index:1;
+    padding: 100px 2rem 80px;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .hero-eyebrow {
+    font-family:'Space Mono',monospace;
+    font-size:0.75rem; letter-spacing:0.2em;
+    color: var(--accent-chem); text-transform:uppercase;
+    margin-bottom:1.2rem;
+    opacity:0; animation: fadeUp 0.6s 0.1s forwards;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-weight:800; line-height:1.05;
+    margin-bottom:1.5rem;
+    opacity:0; animation: fadeUp 0.6s 0.25s forwards;
+  }
+
+  .hero h1 em {
+    font-style:normal;
+    background: linear-gradient(135deg, var(--accent-chem) 0%, var(--accent-bio) 50%, var(--accent-phys) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color:transparent;
+  }
+
+  .hero p {
+    max-width:560px; margin:0 auto 2.5rem;
+    color:var(--muted); font-size:1.1rem; line-height:1.7;
+    opacity:0; animation: fadeUp 0.6s 0.4s forwards;
+  }
+
+  .hero-btns {
+    display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;
+    opacity:0; animation: fadeUp 0.6s 0.55s forwards;
+  }
+
+  .btn {
+    padding: 0.75rem 1.8rem; border-radius:6px;
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.9rem; cursor:pointer; transition: all 0.2s;
+    border: 2px solid transparent; text-decoration:none;
+  }
+
+  .btn-primary {
+    background: var(--accent-chem); color: var(--bg);
+    box-shadow: var(--glow-chem);
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 30px rgba(0,229,255,0.5); }
+
+  .btn-outline {
+    border-color: var(--border); color: var(--text); background:transparent;
+  }
+  .btn-outline:hover { border-color: var(--accent-chem); color:var(--accent-chem); }
+
+  /* ---- STATS ---- */
+  .stats {
+    position:relative; z-index:1;
+    display: flex; justify-content:center; gap:3rem; flex-wrap:wrap;
+    padding: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .stat { text-align:center; }
+  .stat-num {
+    font-family:'Space Mono',monospace;
+    font-size:2rem; font-weight:700;
+    color:var(--accent-chem);
+  }
+  .stat-label { color:var(--muted); font-size:0.85rem; margin-top:0.2rem; }
+
+  /* ---- SECTION TITLES ---- */
+  .section-header {
+    text-align:center; padding: 4rem 2rem 2rem;
+    position:relative; z-index:1;
+  }
+  .section-tag {
+    font-family:'Space Mono',monospace; font-size:0.7rem;
+    letter-spacing:0.2em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:0.8rem;
+  }
+  .section-header h2 { font-size:2rem; font-weight:800; }
+
+  /* ---- KS TABS ---- */
+  .ks-tabs {
+    position:relative; z-index:1;
+    display:flex; justify-content:center; gap:0.5rem;
+    padding: 0 2rem 2rem; flex-wrap:wrap;
+  }
+
+  .ks-tab {
+    padding:0.55rem 1.5rem; border-radius:50px;
+    border:1px solid var(--border);
+    background:var(--panel); color:var(--muted);
+    font-family:'Space Mono',monospace; font-size:0.8rem;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .ks-tab:hover { border-color:var(--accent-chem); color:var(--text); }
+  .ks-tab.active {
+    background:var(--accent-chem); color:var(--bg);
+    border-color:var(--accent-chem); font-weight:700;
+  }
+
+  /* ---- LAB GRID ---- */
+  .lab-grid {
+    position:relative; z-index:1;
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap:1.2rem; padding:0 2rem 4rem; max-width:1200px; margin:0 auto;
+  }
+
+  .lab-card {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px; padding:1.5rem;
+    cursor:pointer; transition:all 0.25s;
+    position:relative; overflow:hidden;
+  }
+  .lab-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background: var(--card-accent, var(--accent-chem));
+  }
+  .lab-card:hover {
+    transform:translateY(-4px);
+    border-color: var(--card-accent, var(--accent-chem));
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+
+  .card-subject {
+    font-family:'Space Mono',monospace; font-size:0.65rem;
+    letter-spacing:0.15em; text-transform:uppercase;
+    color: var(--card-accent, var(--accent-chem));
+    margin-bottom:0.5rem;
+  }
+
+  .card-title { font-size:1.1rem; font-weight:700; margin-bottom:0.5rem; }
+  .card-desc { color:var(--muted); font-size:0.85rem; line-height:1.6; margin-bottom:1rem; }
+
+  .card-tags { display:flex; gap:0.4rem; flex-wrap:wrap; }
+  .card-tag {
+    padding:0.2rem 0.6rem; border-radius:4px;
+    font-size:0.7rem; font-family:'Space Mono',monospace;
+    background:rgba(255,255,255,0.05); color:var(--muted);
+  }
+
+  .card-footer {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:1rem; padding-top:1rem;
+    border-top:1px solid var(--border);
+  }
+
+  .card-ks {
+    font-family:'Space Mono',monospace; font-size:0.7rem; color:var(--muted);
+  }
+
+  .card-arrow {
+    width:32px; height:32px; border-radius:50%;
+    background: rgba(255,255,255,0.05);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text); font-size:1rem; transition:all 0.2s;
+  }
+  .lab-card:hover .card-arrow {
+    background: var(--card-accent, var(--accent-chem));
+    color: var(--bg);
+  }
+
+  /* ---- EXPERIMENT MODAL ---- */
+  .modal-overlay {
+    position:fixed; inset:0; z-index:1000;
+    background:rgba(0,0,0,0.85); backdrop-filter:blur(8px);
+    display:none; align-items:center; justify-content:center;
+    padding:1rem;
+  }
+  .modal-overlay.open { display:flex; }
+
+  .modal {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:16px; max-width:720px; width:100%;
+    max-height:90vh; overflow-y:auto;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform:translateY(30px); opacity:0; }
+    to { transform:translateY(0); opacity:1; }
+  }
+
+  .modal-header {
+    padding:1.5rem 1.5rem 1rem;
+    border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:start;
+    position:sticky; top:0; background:var(--panel); z-index:2;
+  }
+
+  .modal-subject {
+    font-family:'Space Mono',monospace; font-size:0.7rem;
+    letter-spacing:0.15em; text-transform:uppercase;
+    margin-bottom:0.4rem;
+  }
+
+  .modal-title { font-size:1.4rem; font-weight:800; }
+
+  .modal-close {
+    background:none; border:none; color:var(--muted);
+    font-size:1.4rem; cursor:pointer; padding:0.25rem;
+    transition:color 0.2s; line-height:1;
+  }
+  .modal-close:hover { color:var(--text); }
+
+  .modal-body { padding:1.5rem; }
+
+  .exp-section { margin-bottom:1.5rem; }
+  .exp-section h3 {
+    font-family:'Space Mono',monospace; font-size:0.75rem;
+    letter-spacing:0.15em; text-transform:uppercase;
+    color:var(--accent-chem); margin-bottom:0.75rem;
+    display:flex; align-items:center; gap:0.5rem;
+  }
+  .exp-section h3::after {
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+
+  .exp-section p, .exp-section li {
+    color:var(--muted); font-size:0.9rem; line-height:1.7;
+  }
+  .exp-section ul, .exp-section ol {
+    padding-left:1.2rem; display:flex; flex-direction:column; gap:0.3rem;
+  }
+
+  .video-placeholder {
+    background:rgba(0,0,0,0.4); border:1px solid var(--border);
+    border-radius:10px; padding:2.5rem;
+    text-align:center; color:var(--muted);
+    font-family:'Space Mono',monospace; font-size:0.85rem;
+  }
+  .video-placeholder .play-icon {
+    font-size:2.5rem; margin-bottom:0.5rem; display:block;
+  }
+
+  .quiz-section { margin-top:1.5rem; }
+  .quiz-q {
+    background:rgba(255,255,255,0.03); border:1px solid var(--border);
+    border-radius:10px; padding:1rem 1.2rem; margin-bottom:0.8rem;
+  }
+  .quiz-q p { color:var(--text); font-size:0.9rem; margin-bottom:0.8rem; font-weight:600; }
+  .quiz-options { display:flex; flex-direction:column; gap:0.4rem; }
+  .quiz-opt {
+    padding:0.5rem 0.8rem; border-radius:6px;
+    border:1px solid var(--border); background:transparent;
+    color:var(--muted); font-family:'Syne',sans-serif; font-size:0.85rem;
+    cursor:pointer; text-align:left; transition:all 0.15s;
+  }
+  .quiz-opt:hover { border-color:var(--accent-chem); color:var(--text); }
+  .quiz-opt.correct { background:rgba(105,255,71,0.15); border-color:var(--accent-bio); color:var(--accent-bio); }
+  .quiz-opt.wrong { background:rgba(255,107,107,0.15); border-color:var(--accent-phys); color:var(--accent-phys); }
+
+  /* ---- FEATURES STRIP ---- */
+  .features {
+    position:relative; z-index:1;
+    padding:2rem; max-width:1200px; margin:0 auto 3rem;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:1rem;
+  }
+
+  .feature-card {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:10px; padding:1.2rem 1.4rem;
+    display:flex; align-items:flex-start; gap:0.8rem;
+  }
+
+  .feature-icon {
+    font-size:1.5rem; flex-shrink:0; margin-top:0.1rem;
+  }
+
+  .feature-card h4 { font-size:0.95rem; margin-bottom:0.2rem; }
+  .feature-card p { color:var(--muted); font-size:0.8rem; line-height:1.5; }
+
+  /* ---- RULES SECTION ---- */
+  .rules-section {
+    position:relative; z-index:1;
+    max-width:800px; margin:0 auto 4rem; padding:0 2rem;
+  }
+
+  .rules-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1rem;
+    margin-top:1.5rem;
+  }
+
+  .rule-card {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:10px; padding:1rem 1.2rem;
+    border-left:3px solid var(--accent-phys);
+  }
+
+  .rule-num {
+    font-family:'Space Mono',monospace; font-size:0.7rem;
+    color:var(--accent-phys); margin-bottom:0.4rem;
+  }
+  .rule-card p { font-size:0.85rem; line-height:1.5; }
+
+  /* ---- FOOTER ---- */
+  footer {
+    position:relative; z-index:1;
+    border-top:1px solid var(--border);
+    padding:2rem; text-align:center;
+    color:var(--muted); font-size:0.8rem;
+    font-family:'Space Mono',monospace;
+  }
+
+  /* ---- PAGE SECTIONS ---- */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* ---- ANIMATIONS ---- */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .lab-card { opacity:0; animation: fadeUp 0.5s forwards; }
+
+  /* ---- RISK ASSESSMENT ---- */
+  .risk-table {
+    width:100%; border-collapse:collapse; margin-top:1rem;
+    font-size:0.85rem;
+  }
+  .risk-table th {
+    background:rgba(0,229,255,0.1); color:var(--accent-chem);
+    font-family:'Space Mono',monospace; font-size:0.7rem;
+    text-transform:uppercase; letter-spacing:0.1em;
+    padding:0.7rem 1rem; text-align:left; border-bottom:1px solid var(--border);
+  }
+  .risk-table td { padding:0.7rem 1rem; border-bottom:1px solid rgba(255,255,255,0.05); color:var(--muted); }
+  .risk-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .risk-badge {
+    padding:0.2rem 0.5rem; border-radius:4px;
+    font-size:0.7rem; font-weight:700; font-family:'Space Mono',monospace;
+  }
+  .risk-low { background:rgba(105,255,71,0.15); color:var(--accent-bio); }
+  .risk-med { background:rgba(255,217,61,0.15); color:var(--accent-quiz); }
+  .risk-high { background:rgba(255,107,107,0.15); color:var(--accent-phys); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⚗ <span>Virtual</span>Lab</div>
+  <a onclick="showPage('home')" class="active" id="nav-home">Home</a>
+  <a onclick="showPage('browse')" id="nav-browse">Browse Labs</a>
+  <a onclick="showPage('rules')" id="nav-rules">Lab Rules</a>
+  <a onclick="showPage('quiz')" id="nav-quiz">Quiz Zone</a>
+</nav>
+
+<!-- ======= HOME PAGE ======= -->
+<div class="page active" id="page-home">
+
+  <section class="hero">
+    <p class="hero-eyebrow">🔬 Science Virtual Laboratory</p>
+    <h1>Explore Science<br/><em>From Anywhere</em></h1>
+    <p>Interactive virtual experiments for KS2 through KS5. Watch, learn, and test your knowledge with structured lab activities built for curious minds.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="showPage('browse')">Browse Experiments</button>
+      <button class="btn btn-outline" onclick="showPage('quiz')">Take a Quiz</button>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num">29</div><div class="stat-label">Experiments</div></div>
+    <div class="stat"><div class="stat-num">4</div><div class="stat-label">Key Stages</div></div>
+    <div class="stat"><div class="stat-num">3</div><div class="stat-label">Subjects</div></div>
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Free Access</div></div>
+  </div>
+
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">🎬</div>
+      <div>
+        <h4>Video Demonstrations</h4>
+        <p>Watch real experiments with step-by-step video guidance</p>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📋</div>
+      <div>
+        <h4>Risk Assessments</h4>
+        <p>Full safety guidance for every practical activity</p>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">❓</div>
+      <div>
+        <h4>Quiz Zone</h4>
+        <p>Test understanding with per-experiment MCQ questions</p>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔗</div>
+      <div>
+        <h4>Real-Life Links</h4>
+        <p>Every experiment connects to everyday applications</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ======= BROWSE LABS PAGE ======= -->
+<div class="page" id="page-browse">
+  <div class="section-header">
+    <div class="section-tag">Experiment Library</div>
+    <h2>Browse Labs</h2>
+  </div>
+
+  <div class="ks-tabs">
+    <button class="ks-tab active" onclick="filterKS('all', this)">All Stages</button>
+    <button class="ks-tab" onclick="filterKS('ks2', this)">KS2</button>
+    <button class="ks-tab" onclick="filterKS('ks3', this)">KS3</button>
+    <button class="ks-tab" onclick="filterKS('ks4', this)">KS4</button>
+    <button class="ks-tab" onclick="filterKS('ks5', this)">KS5</button>
+  </div>
+
+  <div class="lab-grid" id="lab-grid">
+    <!-- Cards injected by JS -->
+  </div>
+</div>
+
+<!-- ======= RULES PAGE ======= -->
+<div class="page" id="page-rules">
+  <div class="section-header">
+    <div class="section-tag">Safety First</div>
+    <h2>Laboratory Rules</h2>
+  </div>
+
+  <div class="rules-section">
+    <p style="color:var(--muted); text-align:center; margin-bottom:2rem;">
+      Before conducting any experiment, all students must be familiar with these essential laboratory safety rules.
+    </p>
+
+    <div class="rules-grid">
+      <div class="rule-card">
+        <div class="rule-num">RULE 01</div>
+        <p>Always wear appropriate personal protective equipment (PPE): lab coat, safety goggles, and gloves when required.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 02</div>
+        <p>Never eat, drink, or chew gum in the laboratory at any time.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 03</div>
+        <p>Long hair must be tied back and loose clothing secured before any practical work begins.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 04</div>
+        <p>Read all instructions carefully before starting. Never rush or skip steps in a procedure.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 05</div>
+        <p>Never point test tubes at yourself or others when heating substances.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 06</div>
+        <p>Report all accidents, spills, or breakages to your teacher immediately.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 07</div>
+        <p>Know the location of fire extinguishers, eyewash stations, and emergency exits before starting.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 08</div>
+        <p>Dispose of chemicals and waste materials as instructed — never pour chemicals down the sink without guidance.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 09</div>
+        <p>Wash hands thoroughly with soap and water after every practical session.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">RULE 10</div>
+        <p>Always check the risk assessment for each experiment before you begin.</p>
+      </div>
+    </div>
+
+    <div class="section-header" style="padding-top:3rem">
+      <div class="section-tag">Sample Risk Assessment</div>
+      <h2 style="font-size:1.4rem">Filtration (Sand & Water)</h2>
+    </div>
+
+    <table class="risk-table">
+      <thead>
+        <tr>
+          <th>Hazard</th>
+          <th>Risk</th>
+          <th>Level</th>
+          <th>Control Measure</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Glassware</td>
+          <td>Cuts from breakage</td>
+          <td><span class="risk-badge risk-med">Medium</span></td>
+          <td>Handle with care, report breaks immediately</td>
+        </tr>
+        <tr>
+          <td>Water spills</td>
+          <td>Slipping hazard</td>
+          <td><span class="risk-badge risk-low">Low</span></td>
+          <td>Wipe spills immediately, keep floor clear</td>
+        </tr>
+        <tr>
+          <td>Sand particles</td>
+          <td>Eye irritation</td>
+          <td><span class="risk-badge risk-low">Low</span></td>
+          <td>Wear safety goggles throughout</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======= QUIZ ZONE PAGE ======= -->
+<div class="page" id="page-quiz">
+  <div class="section-header">
+    <div class="section-tag">Test Your Knowledge</div>
+    <h2>Quiz Zone 🧠</h2>
+  </div>
+
+  <div style="max-width:700px; margin:0 auto; padding:0 2rem 4rem;">
+
+    <div class="ks-tabs" style="justify-content:flex-start; padding:0 0 1.5rem;">
+      <button class="ks-tab active" onclick="loadQuiz('ks3',this)">KS3 Quiz</button>
+      <button class="ks-tab" onclick="loadQuiz('ks4',this)">KS4 Quiz</button>
+      <button class="ks-tab" onclick="loadQuiz('ks5',this)">KS5 Quiz</button>
+    </div>
+
+    <div id="quiz-container"></div>
+
+    <div id="quiz-result" style="display:none; text-align:center; padding:2rem; background:var(--panel); border:1px solid var(--border); border-radius:12px; margin-top:1rem;">
+      <div id="quiz-score" style="font-size:2.5rem; font-weight:800; color:var(--accent-chem); font-family:'Space Mono',monospace;"></div>
+      <p style="color:var(--muted); margin:0.5rem 0 1.5rem;">Well done! Keep practising to improve your score.</p>
+      <button class="btn btn-primary" onclick="resetQuiz()">Try Again</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======= EXPERIMENT MODAL ======= -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal" id="modal-inner">
+    <div class="modal-header">
+      <div>
+        <div class="modal-subject" id="modal-subject"></div>
+        <div class="modal-title" id="modal-title"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<footer>
+  ⚗ Virtual Science Lab — KS2 to KS5 &nbsp;|&nbsp; Built for curious minds
+</footer>
+
+<script>
+// ========================
+// DATA
+// ========================
+const experiments = [
+  // ── KS2 ──────────────────────────────────────────────────
+  {
+    id:1, ks:'ks2', title:'Filtration', subtitle:'Sand & Water',
+    subject:'General Science', subjectColor:'var(--accent-chem)',
+    tags:['mixtures','filtration','water'],
+    desc:'Separate sand from water using filter paper and observe how filtration works.',
+    objective:'Understand how filtration separates an insoluble solid from a liquid.',
+    materials:['Beaker (250ml)','Filter funnel','Filter paper','Sand and water mixture','Tripod & gauze'],
+    procedure:[
+      'Set up the filter funnel over the beaker.',
+      'Fold the filter paper into a cone and place it in the funnel.',
+      'Slowly pour the sand and water mixture into the funnel.',
+      'Observe the clear filtrate collecting in the beaker.',
+      'Compare the residue left in the filter paper with the original sand.'
+    ],
+    riskAssessment:[
+      {hazard:'Glassware breakage', risk:'Cuts to hands', level:'med', control:'Handle carefully; report breaks immediately; wear gloves if handling broken glass.'},
+      {hazard:'Water spills', risk:'Slip hazard on floor', level:'low', control:'Wipe spills at once; keep work area dry.'},
+      {hazard:'Sand particles', risk:'Eye irritation', level:'low', control:'Wear safety goggles throughout the practical.'}
+    ],
+    observation:'Clear water drips through into the beaker; sand stays in the filter paper.',
+    conclusion:'Filtration works because filter paper has tiny pores that let water through but trap larger sand particles.',
+    realLife:'Water treatment plants use large-scale filtration to clean drinking water.',
+    quiz:[
+      {q:'What is the liquid that passes through the filter called?', opts:['Residue','Filtrate','Solvent','Precipitate'], ans:1},
+      {q:'What remains in the filter paper?', opts:['Filtrate','Solution','Residue','Nothing'], ans:2}
+    ]
+  },
+  {
+    id:2, ks:'ks2', title:'Magnets',subtitle:'Repel & Attract',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['magnetism','forces','poles'],
+    desc:'Explore how magnets attract and repel each other depending on their poles.',
+    objective:'Investigate the behaviour of magnetic poles and identify magnetic materials.',
+    materials:['2 bar magnets','Compass','Assorted materials (iron, plastic, wood, aluminium)','Ruler'],
+    procedure:[
+      'Hold two north poles near each other and describe what happens.',
+      'Bring a north and south pole together and observe.',
+      'Use one magnet to test which materials are attracted to it.',
+      'Map the magnetic field lines using a compass around one bar magnet.'
+    ],
+    riskAssessment:[
+      {hazard:'Strong magnets', risk:'Finger trap / pinch injury', level:'low', control:'Keep fingers clear when bringing magnets together; use one hand to hold each.'},
+      {hazard:'Small objects attracted to magnets', risk:'Tripping/falling objects', level:'low', control:'Keep workspace tidy; ensure no loose metal objects near the edge of the bench.'},
+      {hazard:'Compass needle', risk:'Sharp point scratch', level:'low', control:'Handle compasses carefully; do not point at others.'}
+    ],
+    observation:'Like poles repel; unlike poles attract. Only magnetic metals (iron, nickel) are attracted.',
+    conclusion:'Magnets have north and south poles. Opposite poles attract; like poles repel.',
+    realLife:'Maglev trains use magnetic repulsion to float above the track.',
+    quiz:[
+      {q:'What happens when two north poles are brought together?', opts:['They attract','They repel','Nothing happens','They spark'], ans:1},
+      {q:'Which material would NOT be attracted to a magnet?', opts:['Iron nail','Steel paperclip','Plastic ruler','Nickel coin'], ans:2}
+    ]
+  },
+
+  // ── KS3 ──────────────────────────────────────────────────
+  {
+    id:3, ks:'ks3', title:'Food Tests',subtitle:'Identifying Nutrients',
+    subject:'Biology', subjectColor:'var(--accent-bio)',
+    tags:['nutrition','food','biochemistry'],
+    desc:'Use chemical reagents to test food samples for starch, glucose, protein, and fats.',
+    objective:'Identify the presence of different nutrients in food using indicator reagents.',
+    materials:['Iodine solution','Benedicts solution','Biuret reagent','Ethanol','Food samples (bread, glucose solution, egg white, cooking oil)','Water bath','Test tubes'],
+    procedure:[
+      'Starch test: add iodine solution to food sample — blue-black = starch present.',
+      'Glucose test: add Benedicts solution and heat in water bath — brick-red = glucose present.',
+      'Protein test: add Biuret reagent — purple = protein present.',
+      'Fat test: dissolve food in ethanol, add water — milky-white emulsion = fat present.'
+    ],
+    riskAssessment:[
+      {hazard:'Iodine solution', risk:'Stains skin/clothing; mild irritant', level:'low', control:'Wear gloves and lab coat; avoid contact with skin; wash off immediately if contact occurs.'},
+      {hazard:'Benedicts solution (heated)', risk:'Hot liquid burns; splashing', level:'med', control:'Use a water bath; do not overheat; point test tubes away from people; wear goggles.'},
+      {hazard:'Biuret reagent (NaOH + CuSO₄)', risk:'Corrosive to skin and eyes', level:'med', control:'Wear goggles and gloves; add reagent carefully; wash skin contact immediately.'},
+      {hazard:'Ethanol (flammable)', risk:'Fire hazard', level:'high', control:'Keep away from open flames; use in small quantities; ensure good ventilation.'}
+    ],
+    observation:'Each reagent changes colour only when the specific nutrient is present.',
+    conclusion:'Different chemical tests act as indicators because they react specifically with certain nutrient molecules.',
+    realLife:'Food scientists use these tests during quality control in food manufacturing.',
+    quiz:[
+      {q:'What colour does iodine turn in the presence of starch?', opts:['Red','Yellow','Blue-black','Green'], ans:2},
+      {q:'Which reagent is used to test for glucose?', opts:['Iodine','Biuret','Benedicts','Ethanol'], ans:2}
+    ]
+  },
+  {
+    id:4, ks:'ks3', title:'Energy in Food',subtitle:'Calorimetry',
+    subject:'Biology', subjectColor:'var(--accent-bio)',
+    tags:['energy','calorimetry','nutrition'],
+    desc:'Burn food samples to measure the energy released and compare calorie content.',
+    objective:'Determine the energy content of different foods using simple calorimetry.',
+    materials:['Food samples (crisps, nuts, marshmallow, bread)','Mounted needle','Boiling tube with water','Thermometer','Clamp stand','Matches','Balance'],
+    procedure:[
+      'Measure 20 cm³ of water into the boiling tube and record its temperature.',
+      'Weigh the food sample and record its initial mass.',
+      'Mount the food on the needle and light it with a match.',
+      'Hold the burning food beneath the boiling tube of water.',
+      'Record the maximum temperature reached by the water.',
+      'Calculate energy released: Q = mcΔT (m = 20g, c = 4.2 J/g°C).',
+      'Repeat with different food samples and compare results.'
+    ],
+    riskAssessment:[
+      {hazard:'Open flame', risk:'Burns; fire hazard', level:'high', control:'Tie back hair; no loose clothing; have sand or damp cloth nearby; never leave flame unattended.'},
+      {hazard:'Hot water / boiling tube', risk:'Burns from hot glass or water', level:'med', control:'Use tongs to hold the boiling tube; do not overfill; wear heat-resistant gloves.'},
+      {hazard:'Burning food particles', risk:'Flying embers', level:'med', control:'Keep a safe distance; wear safety goggles; do not lean over the burning sample.'},
+      {hazard:'Matches', risk:'Accidental ignition', level:'low', control:'Use one match at a time; dispose of spent matches in water before binning.'}
+    ],
+    observation:'Fatty/oily foods (nuts, crisps) produce a larger temperature rise than carbohydrates (marshmallow).',
+    conclusion:'Foods with higher fat content release more energy per gram. Actual energy is much higher than measured due to heat loss to surroundings.',
+    realLife:'Nutritional labels on food packaging show energy values calculated using calorimetry.',
+    quiz:[
+      {q:'What is the formula used to calculate heat energy released?', opts:['Q = mv²','Q = mcΔT','Q = mgh','E = hf'], ans:1},
+      {q:'Which food type generally has the highest energy content per gram?', opts:['Carbohydrates','Vitamins','Fats','Fibre'], ans:2}
+    ]
+  },
+  {
+    id:5, ks:'ks3', title:'Density',subtitle:'Floating & Sinking',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['density','mass','volume'],
+    desc:'Calculate the density of regular and irregular objects and predict whether they will float.',
+    objective:'Understand the concept of density and how to calculate it using mass and volume.',
+    materials:['Balance','Measuring cylinder','Water','Various objects (metal block, rubber bung, wood)','String'],
+    procedure:[
+      'Measure the mass of each object on the balance.',
+      'Find the volume of regular objects by measuring dimensions.',
+      'Find the volume of irregular objects using water displacement.',
+      'Calculate density: density = mass ÷ volume.',
+      'Predict and test which objects float in water (density < 1 g/cm³).'
+    ],
+    riskAssessment:[
+      {hazard:'Water spills', risk:'Slip hazard', level:'low', control:'Wipe up spills immediately; keep measuring cylinder on a tray.'},
+      {hazard:'Metal objects dropped in cylinder', risk:'Glass breakage', level:'low', control:'Lower objects gently into cylinder with a string; do not drop from height.'},
+      {hazard:'Heavy metal blocks', risk:'Crush injury to fingers', level:'low', control:'Handle carefully; place on bench before measuring; do not drop.'}
+    ],
+    observation:'Objects with density less than water float; denser objects sink.',
+    conclusion:'Density determines whether an object floats. Objects less dense than water will float.',
+    realLife:'Ships are designed hollow to reduce overall density and allow them to float.',
+    quiz:[
+      {q:'What is the formula for density?', opts:['mass × volume','mass ÷ volume','volume ÷ mass','mass + volume'], ans:1},
+      {q:'An object with density 0.8 g/cm³ would...', opts:['Sink','Float','Dissolve','Explode'], ans:1}
+    ]
+  },
+  {
+    id:6, ks:'ks3', title:'Solubility',subtitle:'Dissolving Substances',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['solubility','solutions','temperature'],
+    desc:'Investigate how temperature affects the solubility of a salt in water.',
+    objective:'Understand solubility and how it changes with temperature.',
+    materials:['Potassium nitrate','Water','Beakers','Thermometer','Stirring rod','Heat source'],
+    procedure:[
+      'Add a known mass of potassium nitrate to 10ml of water at room temperature.',
+      'Stir and record how much dissolves.',
+      'Heat the water and repeat at 40°C, 60°C, and 80°C.',
+      'Plot a solubility curve (mass dissolved vs temperature).'
+    ],
+    riskAssessment:[
+      {hazard:'Potassium nitrate (oxidiser)', risk:'Irritant; supports combustion', level:'med', control:'Wear gloves and goggles; keep away from flammable materials; wash hands after use.'},
+      {hazard:'Hot water / hot beaker', risk:'Burns', level:'med', control:'Use heat-resistant mat and tongs; wear goggles; do not leave unattended on heat source.'},
+      {hazard:'Hot liquids splashing', risk:'Scalds', level:'med', control:'Stir gently; do not overheat; keep face clear of the beaker.'}
+    ],
+    observation:'More potassium nitrate dissolves at higher temperatures.',
+    conclusion:'For most solids, solubility increases with temperature.',
+    realLife:'Warm seawater holds less dissolved oxygen than cold seawater — important for marine life.',
+    quiz:[
+      {q:'What is a solute?', opts:['The liquid doing the dissolving','The substance being dissolved','The final mixture','The filter residue'], ans:1},
+      {q:'How does heating water generally affect solubility of salts?', opts:['Decreases it','No effect','Increases it','Depends on colour'], ans:2}
+    ]
+  },
+  {
+    id:7, ks:'ks3', title:'Acids & Alkalis',subtitle:'pH Classification',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['pH','acids','alkalis','indicators'],
+    desc:'Use universal indicator and pH paper to classify household substances as acid, neutral, or alkaline.',
+    objective:'Classify substances on the pH scale and understand neutralisation.',
+    materials:['Universal indicator solution','pH paper','pH colour chart','Household substances: vinegar, baking soda solution, lemon juice, water, soap solution'],
+    procedure:[
+      'Add a few drops of universal indicator to each substance.',
+      'Compare colour to the pH chart and record pH value.',
+      'Classify each substance as acidic (pH < 7), neutral (pH 7), or alkaline (pH > 7).',
+      'Mix an acid with an alkali and observe the colour change.'
+    ],
+    riskAssessment:[
+      {hazard:'Acidic solutions (vinegar/lemon juice)', risk:'Mild skin/eye irritant', level:'low', control:'Wear goggles; avoid contact with eyes; wash skin immediately if contact occurs.'},
+      {hazard:'Alkaline solutions (baking soda/soap)', risk:'Mild irritant', level:'low', control:'Wear goggles; wash hands after handling.'},
+      {hazard:'Universal indicator (contains ethanol)', risk:'Flammable', level:'low', control:'Keep away from flames; use in small quantities only.'}
+    ],
+    observation:'Acids turn universal indicator red/orange; alkalis turn it blue/purple.',
+    conclusion:'The pH scale runs 0–14. Acids have pH below 7; alkalis above 7; neutral = 7.',
+    realLife:'Farmers add lime (an alkali) to acidic soil to neutralise it for better crop growth.',
+    quiz:[
+      {q:'What pH value is considered neutral?', opts:['0','7','14','3'], ans:1},
+      {q:'What colour would universal indicator turn in lemon juice?', opts:['Blue','Green','Red/orange','Purple'], ans:2}
+    ]
+  },
+  {
+    id:8, ks:'ks3', title:'Group 1 Metals',subtitle:'Alkali Metal Reactions',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['Group 1','alkali metals','reactivity'],
+    desc:'Observe the reactions of lithium, sodium, and potassium with water to explore trends in reactivity.',
+    objective:'Describe and explain the trend in reactivity of Group 1 metals with water.',
+    materials:['Trough of water','Universal indicator','Small pieces of lithium, sodium, potassium','Tweezers','Safety screen','Fume cupboard'],
+    procedure:[
+      'Add a few drops of universal indicator to the water in the trough.',
+      'Using tweezers, carefully add a small piece of lithium to the water. Observe.',
+      'Dry the trough and repeat with a fresh piece of sodium. Observe.',
+      'Repeat with a tiny piece of potassium — stand well back.',
+      'Record colour changes, movement, fizzing, and any flames.',
+      'Write word equations for each reaction.'
+    ],
+    riskAssessment:[
+      {hazard:'Alkali metals (Li, Na, K)', risk:'Violent exothermic reaction; fire; caustic alkaline solution produced', level:'high', control:'Use a safety screen; use tiny pieces only; teacher demonstration for K; wear full PPE; keep water trough away from sinks.'},
+      {hazard:'Caustic alkali solution formed (NaOH/KOH)', risk:'Corrosive to skin and eyes', level:'high', control:'Wear goggles and gloves; do not lean over trough; wash spills immediately with water.'},
+      {hazard:'Hydrogen gas produced', risk:'Flammable; explosion risk (K)', level:'high', control:'No naked flames in room; potassium must be teacher demonstration only; ensure ventilation.'},
+      {hazard:'Metal storage oil (kerosene)', risk:'Flammable irritant', level:'med', control:'Keep metals stored under oil; dispose of oil residues carefully.'}
+    ],
+    observation:'Lithium fizzes; sodium moves vigorously and may catch fire; potassium ignites with lilac flame. Indicator turns purple — alkali produced.',
+    conclusion:'Reactivity of Group 1 metals increases down the group. All produce metal hydroxide and hydrogen: 2M + 2H₂O → 2MOH + H₂.',
+    realLife:'The reactivity trend explains why caesium and francium (lower in Group 1) would react explosively and are never used in schools.',
+    quiz:[
+      {q:'Which Group 1 metal is the most reactive?', opts:['Lithium','Sodium','Potassium','They are all equal'], ans:2},
+      {q:'What gas is produced when Group 1 metals react with water?', opts:['Oxygen','Carbon dioxide','Hydrogen','Nitrogen'], ans:2}
+    ]
+  },
+  {
+    id:9, ks:'ks3', title:'Conductor & Insulator',subtitle:'Electrical Testing',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['conductors','insulators','circuits','electricity'],
+    desc:'Build a simple circuit to test which materials conduct electricity.',
+    objective:'Classify materials as electrical conductors or insulators by testing them in a circuit.',
+    materials:['Battery (1.5V)','Bulb and holder','Connecting wires','Crocodile clips','Various materials: copper wire, plastic ruler, pencil (graphite), rubber band, aluminium foil, glass rod, steel nail'],
+    procedure:[
+      'Build a simple series circuit: battery → bulb → two crocodile clips (gap between them).',
+      'Place each test material across the gap in the circuit.',
+      'Record whether the bulb lights up.',
+      'Classify each material as conductor (bulb lights) or insulator (bulb does not light).',
+      'Note: pencil graphite — does it light the bulb fully or dimly?'
+    ],
+    riskAssessment:[
+      {hazard:'Low-voltage battery', risk:'Short circuit; mild heat generation', level:'low', control:'Use only 1.5V battery; disconnect circuit when not testing; do not short-circuit.'},
+      {hazard:'Wires with exposed ends', risk:'Mild scratch', level:'low', control:'Handle wire ends carefully; use crocodile clips to avoid direct contact.'},
+      {hazard:'Bulb breakage', risk:'Small glass fragments', level:'low', control:'Handle bulb holder gently; do not overtighten; sweep up glass immediately if broken.'}
+    ],
+    observation:'Metals (copper, aluminium, steel) light the bulb. Plastic, rubber, and glass do not. Graphite lights the bulb dimly.',
+    conclusion:'Most metals are conductors because they have free electrons. Insulators (plastic, rubber) have no free electrons. Graphite is a non-metal conductor.',
+    realLife:'Electrical cables use a copper conductor inside a plastic insulator for safety and efficiency.',
+    quiz:[
+      {q:'Why do metals conduct electricity?', opts:['They are heavy','They have free electrons','They are shiny','They contain water'], ans:1},
+      {q:'Which of these is an electrical insulator?', opts:['Copper wire','Aluminium foil','Rubber band','Steel nail'], ans:2}
+    ]
+  },
+
+  // ── KS4 ──────────────────────────────────────────────────
+  {
+    id:10, ks:'ks4', title:'Diffusion',subtitle:'Spreading Particles',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['diffusion','particles','concentration'],
+    desc:'Observe and measure the rate of diffusion of potassium permanganate in water and agar gels.',
+    objective:'Understand diffusion as the net movement of particles from high to low concentration.',
+    materials:['Potassium permanganate crystals','Agar gel in Petri dish','Ruler','Stopwatch','Beaker of water'],
+    procedure:[
+      'Place one crystal of potassium permanganate in the centre of a Petri dish of agar.',
+      'Observe and photograph every 5 minutes for 30 minutes.',
+      'Measure the radius of the purple circle at each interval.',
+      'Repeat in hot and cold water and compare rates.'
+    ],
+    riskAssessment:[
+      {hazard:'Potassium permanganate', risk:'Strong oxidiser; stains skin and clothing purple-brown', level:'med', control:'Wear gloves and goggles; use small crystals only; dispose of residue in designated waste.'},
+      {hazard:'Hot water (for temperature experiment)', risk:'Burns / scalds', level:'med', control:'Use a kettle carefully; allow to cool slightly; use insulated containers; wear goggles.'},
+      {hazard:'Agar gel (if boiled to set)', risk:'Hot liquid burns', level:'low', control:'Allow agar to cool and set fully before the practical; teacher prepares agar plates in advance.'}
+    ],
+    observation:'The purple colour spreads outward from the crystal over time.',
+    conclusion:'Diffusion occurs down a concentration gradient without any energy input. Higher temperature = faster diffusion.',
+    realLife:'Oxygen diffuses from air sacs in the lungs into the blood down a concentration gradient.',
+    quiz:[
+      {q:'Diffusion moves particles from...', opts:['Low to high concentration','High to low concentration','Neither direction','Requires energy'], ans:1},
+      {q:'What effect does increasing temperature have on diffusion rate?', opts:['Slows it','Stops it','Speeds it up','No effect'], ans:2}
+    ]
+  },
+  {
+    id:11, ks:'ks4', title:'Electrolysis',subtitle:'Decomposing Compounds',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['electrolysis','ions','electrodes'],
+    desc:'Electrolyse copper sulfate solution and observe copper depositing on the cathode.',
+    objective:'Understand electrolysis as the decomposition of an ionic compound using electricity.',
+    materials:['Copper sulfate solution','Two copper electrodes','Power supply (6V)','Connecting wires','Balance','Beaker'],
+    procedure:[
+      'Weigh both copper electrodes and record their mass.',
+      'Set up the electrolysis cell with copper sulfate solution.',
+      'Run current for 20 minutes at 6V.',
+      'Remove, dry, and reweigh both electrodes.',
+      'Calculate the mass change at anode and cathode.'
+    ],
+    riskAssessment:[
+      {hazard:'Copper sulfate solution', risk:'Irritant; harmful if ingested; toxic to aquatic life', level:'med', control:'Wear gloves and goggles; do not pour down drain — dispose as chemical waste.'},
+      {hazard:'Low-voltage DC electricity (6V)', risk:'Mild shock risk if leads touch water', level:'low', control:'Keep power supply dry; turn off before adjusting electrodes; do not immerse hands.'},
+      {hazard:'Copper deposits on electrodes', risk:'Sharp edges after drying', level:'low', control:'Handle dried electrodes carefully; do not scrape with fingers.'}
+    ],
+    observation:'Cathode gains mass (copper deposits); anode loses mass (copper dissolves).',
+    conclusion:'During electrolysis, copper ions (Cu²⁺) are reduced at the cathode; copper atoms are oxidised at the anode.',
+    realLife:'Electrolysis is used in industry to electroplate jewellery and purify copper.',
+    quiz:[
+      {q:'At which electrode does reduction occur?', opts:['Anode','Cathode','Both','Neither'], ans:1},
+      {q:'What ion is reduced during electrolysis of copper sulfate?', opts:['SO₄²⁻','Cu²⁺','H⁺','OH⁻'], ans:1}
+    ]
+  },
+  {
+    id:12, ks:'ks4', title:'Chromatography',subtitle:'Separating Mixtures',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['chromatography','separation','Rf value'],
+    desc:'Separate the pigments in food colourings and ink using paper chromatography.',
+    objective:'Use paper chromatography to separate mixtures and calculate Rf values.',
+    materials:['Chromatography paper','Pencil','Ruler','Various food colourings and inks','Solvent (water or ethanol)','Beaker','Pencil line marker'],
+    procedure:[
+      'Draw a pencil baseline 1 cm from the bottom of the chromatography paper.',
+      'Place small spots of each food colouring on the baseline, labelling each.',
+      'Lower the paper into the beaker so the solvent is below the baseline.',
+      'Allow solvent to travel up the paper; remove when front is near the top.',
+      'Mark the solvent front and each pigment spot.',
+      'Calculate Rf = distance moved by spot ÷ distance moved by solvent.'
+    ],
+    riskAssessment:[
+      {hazard:'Ethanol solvent (if used)', risk:'Flammable; irritant vapour', level:'med', control:'No naked flames; work in a well-ventilated area; keep cap on solvent when not in use.'},
+      {hazard:'Food colouring dyes', risk:'Stains skin and clothing', level:'low', control:'Wear gloves; use dropper to apply spots; wash hands after.'},
+      {hazard:'Glassware', risk:'Cuts if broken', level:'low', control:'Handle beakers carefully; do not lean over setup.'}
+    ],
+    observation:'Food colourings separate into distinct coloured bands at different heights, showing they are mixtures.',
+    conclusion:'Different pigments travel different distances because they have different solubilities and affinities for the stationary phase. Each substance has a unique Rf value.',
+    realLife:'Forensic scientists use chromatography to analyse ink in questioned documents and drugs in blood samples.',
+    quiz:[
+      {q:'How is Rf value calculated?', opts:['Distance of spot ÷ distance of solvent front','Distance of solvent ÷ distance of spot','Mass of spot ÷ volume','Wavelength ÷ speed'], ans:0},
+      {q:'Why must the baseline be drawn in pencil, not pen?', opts:['Pencil is darker','Pen ink would dissolve and travel with the solvent','Pencil is harder','No reason'], ans:1}
+    ]
+  },
+  {
+    id:13, ks:'ks4', title:'Copper Sulphate Crystallisation',subtitle:'Growing Crystals',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['crystallisation','solubility','solutions'],
+    desc:'Grow pure copper sulphate crystals by slow evaporation and cooling of a saturated solution.',
+    objective:'Understand crystallisation as a method of purification and crystal growth.',
+    materials:['Copper sulfate powder','Distilled water','Beaker','Evaporating basin','Tripod and gauze','Heat source','Filter paper','Magnifying glass'],
+    procedure:[
+      'Dissolve copper sulfate in hot water until no more will dissolve (saturated solution).',
+      'Filter the solution into an evaporating basin to remove impurities.',
+      'Heat gently until about half the water has evaporated.',
+      'Allow to cool slowly — crystals will form.',
+      'Filter off the crystals and dry with paper towel.',
+      'Examine crystal shape under a magnifying glass.'
+    ],
+    riskAssessment:[
+      {hazard:'Copper sulfate', risk:'Harmful if swallowed; irritant to eyes and skin; toxic to aquatic life', level:'med', control:'Wear goggles and gloves; do not pour solution down drain; dispose as chemical waste; wash hands thoroughly.'},
+      {hazard:'Hot saturated solution', risk:'Burns; vigorous boiling if overheated', level:'med', control:'Heat gently; do not boil vigorously; wear goggles; use heat-resistant mat and tongs.'},
+      {hazard:'Hot glassware', risk:'Burns on contact', level:'med', control:'Use tongs; allow to cool on heat-resistant mat; do not place hot glass on cold surface.'}
+    ],
+    observation:'Blue crystals form with a regular rhombic shape as the solution cools.',
+    conclusion:'Crystallisation produces a pure product because impurities remain in solution. Crystal shape is determined by the repeating arrangement of ions in the lattice.',
+    realLife:'The pharmaceutical industry uses crystallisation to purify medicines to a high standard.',
+    quiz:[
+      {q:'Why is the solution filtered before crystallisation?', opts:['To speed up cooling','To remove insoluble impurities','To change colour','To add more copper'], ans:1},
+      {q:'What shape are copper sulphate crystals?', opts:['Cubic','Hexagonal','Rhombic (irregular block)','Spherical'], ans:2}
+    ]
+  },
+  {
+    id:14, ks:'ks4', title:'Halogen Displacement',subtitle:'Reactivity of Halogens',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['halogens','displacement','Group 7','reactivity'],
+    desc:'Investigate displacement reactions of halogens in potassium halide solutions.',
+    objective:'Use displacement reactions to establish the reactivity order of the halogens.',
+    materials:['Potassium chloride solution','Potassium bromide solution','Potassium iodide solution','Chlorine water','Bromine water','Cyclohexane','Test tubes','Pipettes'],
+    procedure:[
+      'Add a few drops of chlorine water to separate test tubes containing KBr and KI solutions.',
+      'Add cyclohexane, shake, and observe the colour of the organic layer.',
+      'Repeat using bromine water with KCl and KI solutions.',
+      'Record colour changes: orange in cyclohexane = bromine; purple/pink = iodine.',
+      'Determine the reactivity order from the results.'
+    ],
+    riskAssessment:[
+      {hazard:'Chlorine water', risk:'Toxic gas; irritant to eyes, skin and respiratory system', level:'high', control:'Use in fume cupboard; wear goggles and gloves; do not inhale; cap bottles immediately after use.'},
+      {hazard:'Bromine water', risk:'Corrosive; toxic; causes severe burns', level:'high', control:'Use in fume cupboard; wear goggles and chemical-resistant gloves; have eye-wash available.'},
+      {hazard:'Cyclohexane', risk:'Highly flammable; narcotic vapour', level:'high', control:'No naked flames; use in ventilated area; keep container sealed; do not inhale vapour.'},
+      {hazard:'Iodine solutions', risk:'Stains skin; irritant', level:'low', control:'Wear gloves; wash stains with sodium thiosulfate solution.'}
+    ],
+    observation:'Chlorine displaces both bromide and iodide; bromine displaces iodide only; iodine displaces neither.',
+    conclusion:'Reactivity of halogens decreases down Group 7: Cl > Br > I. A more reactive halogen will displace a less reactive one from its salt solution.',
+    realLife:'Chlorine is added to drinking water to kill bacteria — its high reactivity makes it an effective disinfectant.',
+    quiz:[
+      {q:'Which halogen is the most reactive?', opts:['Fluorine','Chlorine','Bromine','Iodine'], ans:0},
+      {q:'What colour does iodine produce in cyclohexane?', opts:['Orange','Yellow','Purple/pink','Colourless'], ans:2}
+    ]
+  },
+  {
+    id:15, ks:'ks4', title:'Simple Titration',subtitle:'Acid-Base Neutralisation',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['titration','neutralisation','acid','alkali'],
+    desc:'Perform an acid-base titration to find the exact volume of acid needed to neutralise a known volume of alkali.',
+    objective:'Carry out a titration accurately and calculate the concentration of an unknown solution.',
+    materials:['Burette','Pipette (25ml)','Conical flask','Phenolphthalein indicator','Sodium hydroxide solution (0.1M)','Hydrochloric acid (unknown concentration)','Retort stand'],
+    procedure:[
+      'Rinse and fill the burette with hydrochloric acid; record the initial reading.',
+      'Use a pipette to transfer 25ml of NaOH into a conical flask.',
+      'Add 2–3 drops of phenolphthalein indicator (turns pink in alkali).',
+      'Slowly add HCl from the burette, swirling continuously.',
+      'Stop when the indicator just turns colourless (endpoint).',
+      'Record the final burette reading; calculate the titre.',
+      'Repeat for concordant results (within 0.1ml of each other).'
+    ],
+    riskAssessment:[
+      {hazard:'Sodium hydroxide solution', risk:'Corrosive; causes burns to skin and eyes', level:'high', control:'Wear goggles and gloves; handle carefully; wash spills immediately with water.'},
+      {hazard:'Hydrochloric acid', risk:'Corrosive; irritant fumes', level:'high', control:'Wear goggles and gloves; work in ventilated area; do not inhale vapour.'},
+      {hazard:'Glassware (burette, pipette)', risk:'Cuts if broken; accurate pipetting risk', level:'med', control:'Handle glassware carefully; use pipette filler — never mouth pipette; secure burette in stand.'}
+    ],
+    observation:'The solution turns from pink to colourless at the endpoint.',
+    conclusion:'The volume of acid at the endpoint allows calculation of concentration using n = cV. Concordant titres confirm accurate results.',
+    realLife:'Titrations are used in the food and pharmaceutical industries to ensure accurate ingredient concentrations.',
+    quiz:[
+      {q:'What colour is phenolphthalein in an alkaline solution?', opts:['Yellow','Colourless','Pink','Blue'], ans:2},
+      {q:'What does the titre refer to?', opts:['Initial volume in burette','Volume of acid used to reach the endpoint','Volume of NaOH used','Colour of the indicator'], ans:1}
+    ]
+  },
+  {
+    id:16, ks:'ks4', title:'Osmosis',subtitle:'Water Potential',
+    subject:'Biology', subjectColor:'var(--accent-bio)',
+    tags:['osmosis','cells','concentration'],
+    desc:'Investigate osmosis in potato cylinders placed in salt solutions of varying concentrations.',
+    objective:'Understand osmosis as the movement of water through a semi-permeable membrane.',
+    materials:['Potato','Cork borer','Ruler','Balance','Salt solutions (0%, 1%, 5%, 10%, 20%)','Beakers','Paper towels'],
+    procedure:[
+      'Cut potato cylinders of equal length (3cm) using a cork borer.',
+      'Measure and record the initial mass of each cylinder.',
+      'Place each cylinder into a different salt concentration for 30 minutes.',
+      'Remove, dry with paper towel, and reweigh.',
+      'Calculate % change in mass and plot a graph.'
+    ],
+    riskAssessment:[
+      {hazard:'Scalpel / cork borer', risk:'Cuts to fingers', level:'med', control:'Always cut away from the body; use cutting board; keep scalpel closed when not in use.'},
+      {hazard:'Salt solutions', risk:'Mild irritant', level:'low', control:'Avoid eye contact; wash hands after handling.'},
+      {hazard:'Wet surfaces', risk:'Slip hazard', level:'low', control:'Keep bench dry; dry potato cylinders with paper towel before handling.'}
+    ],
+    observation:'Cylinders in low-salt water gain mass; those in high salt lose mass and become flaccid.',
+    conclusion:'Water moves by osmosis from high water potential (dilute) to low water potential (concentrated solution) through the semi-permeable cell membrane.',
+    realLife:'Osmosis is why slugs shrivel when salt is applied — water leaves their cells.',
+    quiz:[
+      {q:'In which direction does water move during osmosis?', opts:['High to low water potential','Low to high water potential','Random direction','Against the gradient'], ans:0},
+      {q:'A potato cylinder placed in pure water would...', opts:['Lose mass','Gain mass','Stay the same','Dissolve'], ans:1}
+    ]
+  },
+  {
+    id:17, ks:'ks4', title:'Enzymes',subtitle:'Effect of Temperature & pH',
+    subject:'Biology', subjectColor:'var(--accent-bio)',
+    tags:['enzymes','temperature','pH','denaturation'],
+    desc:'Investigate how temperature and pH affect the rate of enzyme activity using amylase and starch.',
+    objective:'Explain how temperature and pH affect enzyme activity and understand denaturation.',
+    materials:['Amylase solution','Starch solution','Iodine solution','Spotting tile','Water baths (0°C, 20°C, 37°C, 60°C, 80°C)','pH buffer solutions','Stopwatch','Pipettes'],
+    procedure:[
+      'Place starch solution and amylase separately in a water bath at the chosen temperature for 5 minutes.',
+      'Mix the two solutions and start the stopwatch.',
+      'Every 30 seconds, transfer a drop to a spotting tile and add iodine.',
+      'When iodine no longer turns blue-black, starch has been digested — record the time.',
+      'Repeat at different temperatures and different pH values.',
+      'Plot rate (1/time) vs temperature and pH.'
+    ],
+    riskAssessment:[
+      {hazard:'Iodine solution', risk:'Irritant; stains skin and clothing', level:'low', control:'Wear gloves and lab coat; avoid eye contact; wash stains with water.'},
+      {hazard:'Hot water baths (60–80°C)', risk:'Burns and scalds', level:'med', control:'Use insulated containers; use tongs; wear goggles; do not reach over hot water baths.'},
+      {hazard:'pH buffer solutions (acidic/alkaline)', risk:'Mild irritants', level:'low', control:'Wear goggles and gloves; wash skin contact immediately.'}
+    ],
+    observation:'Fastest digestion at ~37°C (body temperature) and pH 7. Above 60°C or extreme pH, enzyme is denatured and activity stops.',
+    conclusion:'Enzymes have an optimum temperature and pH. Beyond these, the active site changes shape (denaturation) and the enzyme no longer functions.',
+    realLife:'Biological washing powders contain enzymes that work best at 30–40°C to digest protein and fat stains.',
+    quiz:[
+      {q:'What is the optimum temperature for most human enzymes?', opts:['20°C','37°C','50°C','100°C'], ans:1},
+      {q:'What happens to an enzyme above its optimum temperature?', opts:['It speeds up permanently','It becomes denatured','It changes colour','It multiplies'], ans:1}
+    ]
+  },
+  {
+    id:18, ks:'ks4', title:'Rates of Reaction',subtitle:'Marble Chips & HCl',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['kinetics','concentration','catalysts'],
+    desc:'Investigate how concentration, surface area, and temperature affect the rate of reaction between marble chips and hydrochloric acid.',
+    objective:'Identify factors that change the rate of a chemical reaction and explain them using collision theory.',
+    materials:['Marble chips (large and small)','Hydrochloric acid (1M, 2M)','Conical flask','Gas syringe or water trough','Stopwatch','Balance'],
+    procedure:[
+      'Place marble chips in a flask and add HCl — collect the CO₂ produced.',
+      'Measure volume of gas every 30 seconds for 5 minutes.',
+      'Repeat with: higher acid concentration, smaller marble chips, higher temperature.',
+      'Plot gas volume vs time graphs for each variable.'
+    ],
+    riskAssessment:[
+      {hazard:'Hydrochloric acid', risk:'Corrosive; fumes irritate respiratory system', level:'high', control:'Wear goggles and gloves; work in ventilated area; do not breathe fumes; use minimum volume.'},
+      {hazard:'CO₂ gas produced', risk:'Asphyxiant in large quantities', level:'low', control:'Ensure room is well ventilated; use small quantities of acid and marble chips.'},
+      {hazard:'Pressure build-up in sealed apparatus', risk:'Flask could pop open', level:'low', control:'Ensure the apparatus is not sealed airtight; use loosely fitted bung with delivery tube.'}
+    ],
+    observation:'Steeper gradients (faster gas production) for higher concentration, smaller chips, and higher temperature.',
+    conclusion:'More frequent and energetic collisions between reactant particles increases reaction rate.',
+    realLife:'Food spoils faster in warm temperatures because chemical reactions (decomposition) speed up.',
+    quiz:[
+      {q:'Increasing concentration increases rate because...', opts:['Particles have more energy','More frequent collisions','Lower activation energy','Less surface area'], ans:1},
+      {q:'Crushing marble chips increases the reaction rate by...', opts:['Raising temperature','Increasing surface area','Lowering pH','Adding catalyst'], ans:1}
+    ]
+  },
+  {
+    id:19, ks:'ks4', title:'Investigate the Motion',subtitle:'Distance-Time & Speed',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['motion','speed','distance-time graphs'],
+    desc:'Investigate the motion of a trolley down a ramp using light gates or a ticker-tape timer.',
+    objective:'Measure and calculate speed, acceleration and plot distance-time and velocity-time graphs.',
+    materials:['Dynamics trolley','Ramp','Light gates (or ticker-tape timer & tape)','Metre ruler','Stopwatch','Graph paper'],
+    procedure:[
+      'Set the ramp at a fixed angle and measure its height.',
+      'Release the trolley from the top and record the time taken to reach each light gate.',
+      'Calculate speed at each gate: v = distance ÷ time.',
+      'Repeat at different ramp angles.',
+      'Plot distance-time and velocity-time graphs.',
+      'Calculate acceleration from the gradient of the velocity-time graph.'
+    ],
+    riskAssessment:[
+      {hazard:'Moving trolley / falling weights', risk:'Impact injury; trolley falling off end of ramp', level:'med', control:'Place a cushion or stopper at the end of the ramp; ensure ramp is secured; keep feet clear.'},
+      {hazard:'Ramp slipping', risk:'Ramp falling; injury to hands', level:'med', control:'Clamp ramp securely to bench; check stability before releasing trolley.'},
+      {hazard:'Tangled ticker tape', risk:'Trip hazard', level:'low', control:'Keep tape clear of walkway; collect tape after each run.'}
+    ],
+    observation:'Trolley accelerates as it travels down the ramp; steeper ramp = greater acceleration.',
+    conclusion:'The gradient of a distance-time graph gives speed; the gradient of a velocity-time graph gives acceleration. Acceleration increases with ramp angle (greater component of gravity).',
+    realLife:'Vehicle speed cameras use similar principles — they measure distance covered over a fixed time interval.',
+    quiz:[
+      {q:'What does the gradient of a distance-time graph represent?', opts:['Acceleration','Speed','Force','Mass'], ans:1},
+      {q:'What does the gradient of a velocity-time graph represent?', opts:['Speed','Distance','Acceleration','Weight'], ans:2}
+    ]
+  },
+  {
+    id:20, ks:'ks4', title:'Reflection of Light',subtitle:'Laws of Reflection',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['reflection','optics','light','mirrors'],
+    desc:'Investigate the law of reflection using a plane mirror and a ray box.',
+    objective:'Verify the law of reflection and construct ray diagrams for plane mirrors.',
+    materials:['Ray box with single slit','Plane mirror','Protractor','Ruler','Plain white paper','Pencil'],
+    procedure:[
+      'Place the plane mirror on white paper and draw the mirror line.',
+      'Draw a normal (perpendicular line) to the mirror surface.',
+      'Direct a ray of light at the mirror and mark the incident and reflected rays.',
+      'Measure the angle of incidence (i) and angle of reflection (r).',
+      'Repeat for at least 5 different angles.',
+      'Plot a graph of angle of reflection vs angle of incidence.'
+    ],
+    riskAssessment:[
+      {hazard:'Ray box (hot bulb)', risk:'Burns if touched', level:'low', control:'Do not touch the bulb; allow to cool before moving; place on heat-resistant mat.'},
+      {hazard:'Bright light beam', risk:'Eye damage if viewed directly', level:'med', control:'Never look directly into the ray box beam; do not direct light towards others\' eyes.'},
+      {hazard:'Mirror edges (if glass)', risk:'Cuts from sharp edges', level:'low', control:'Handle mirrors by the edges carefully; use plastic-backed mirrors where possible.'}
+    ],
+    observation:'Angle of incidence equals angle of reflection for all trials.',
+    conclusion:'The law of reflection states: angle of incidence = angle of reflection (both measured from the normal).',
+    realLife:'Mirrors in car wing mirrors and periscopes both rely on the law of reflection.',
+    quiz:[
+      {q:'What is the law of reflection?', opts:['Angle of incidence > angle of reflection','Angle of incidence = angle of reflection','Angle of reflection = 90°','Light bends at the mirror'], ans:1},
+      {q:'Angles of incidence and reflection are measured from...', opts:['The mirror surface','The normal','The horizontal','The light source'], ans:1}
+    ]
+  },
+  {
+    id:21, ks:'ks4', title:'Magnetism',subtitle:'Magnetic Fields',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['magnetism','magnetic fields','poles'],
+    desc:'Map the magnetic field lines around a bar magnet and investigate the Earth\'s magnetic field.',
+    objective:'Draw and interpret magnetic field patterns and understand field direction conventions.',
+    materials:['Bar magnet','Compass','Iron filings in a tray','White paper','Pencil'],
+    procedure:[
+      'Place a bar magnet under a sheet of white paper.',
+      'Carefully sprinkle iron filings over the paper and gently tap to reveal the field pattern.',
+      'Sketch the pattern and indicate the direction from N to S.',
+      'Remove filings and use a small compass to plot field lines around the magnet point by point.',
+      'Compare the two methods of field line plotting.'
+    ],
+    riskAssessment:[
+      {hazard:'Iron filings', risk:'Eye irritation if particles become airborne', level:'med', control:'Wear safety goggles; tap tray gently rather than shaking vigorously; work over a tray to contain spillage.'},
+      {hazard:'Strong bar magnets near electronic devices', risk:'Data corruption; damage to watches/phones', level:'low', control:'Keep magnets away from computers, phones, and memory cards.'},
+      {hazard:'Iron filing disposal', risk:'Contamination of other experiments', level:'low', control:'Return filings to original container; do not mix with other materials.'}
+    ],
+    observation:'Field lines form closed loops from N to S outside the magnet; lines are densest at the poles.',
+    conclusion:'Magnetic field lines run from north to south outside the magnet and indicate the direction a free north pole would travel.',
+    realLife:'The Earth acts as a giant bar magnet — compasses align with its field lines to indicate north.',
+    quiz:[
+      {q:'In which direction do magnetic field lines travel outside a magnet?', opts:['South to north','North to south','In circles around the magnet','Randomly'], ans:1},
+      {q:'Where is the magnetic field strongest around a bar magnet?', opts:['The middle','The ends (poles)','Evenly distributed','Outside the field'], ans:1}
+    ]
+  },
+  {
+    id:22, ks:'ks4', title:"Hooke's Law",subtitle:'Springs & Elasticity',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:["Hooke's law",'springs','force','extension'],
+    desc:'Investigate the relationship between force applied to a spring and its extension.',
+    objective:"Verify Hooke's Law and determine a spring constant experimentally.",
+    materials:['Spring','Clamp stand','Ruler','Set of 100g masses','Mass hanger','Safety mat'],
+    procedure:[
+      'Clamp the spring vertically from the retort stand.',
+      'Record the natural length of the spring.',
+      'Add masses in 100g increments (up to 500g) and record the extension each time.',
+      'Plot a force (N) vs extension (mm) graph.',
+      'Determine the spring constant k from the gradient (k = F/x).',
+      'Continue adding masses beyond the elastic limit and note the change in behaviour.'
+    ],
+    riskAssessment:[
+      {hazard:'Falling masses', risk:'Impact injury to feet', level:'med', control:'Place safety mat under the experiment; never lean over hanging masses; add masses gently.'},
+      {hazard:'Spring snapping (if overloaded)', risk:'Spring recoil causing injury', level:'med', control:'Do not exceed the spring\'s elastic limit; wear goggles; add masses slowly.'},
+      {hazard:'Clamp stand toppling', risk:'Apparatus falling; impact injury', level:'low', control:'Ensure clamp stand is on a flat bench; use a heavy base; do not lean on the stand.'}
+    ],
+    observation:'Extension is directly proportional to force up to the elastic limit. Beyond this, the spring is permanently deformed.',
+    conclusion:"Hooke's Law: F = kx, where k is the spring constant. The law only applies within the elastic limit.",
+    realLife:'Vehicle suspension systems use springs designed to obey Hooke\'s Law within normal operating loads.',
+    quiz:[
+      {q:"What is the equation for Hooke's Law?", opts:['F = ma','F = kx','F = mv','F = ρV'], ans:1},
+      {q:'What is the elastic limit?', opts:['The maximum extension before breaking','The point beyond which the spring does not return to its original length','The spring constant','The natural length'], ans:1}
+    ]
+  },
+
+  // ── KS5 ──────────────────────────────────────────────────
+  {
+    id:23, ks:'ks5', title:"Hess's Law",subtitle:'Enthalpy Cycles',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:["Hess's law",'enthalpy','thermochemistry'],
+    desc:'Verify Hess\'s Law by measuring the enthalpy changes of two different reaction pathways.',
+    objective:"Apply Hess's Law to calculate enthalpy changes that cannot be measured directly.",
+    materials:['Calorimeter','Thermometer','Sodium hydroxide solution','Hydrochloric acid','Sodium carbonate','Measuring cylinders'],
+    procedure:[
+      'Measure the temperature change for: NaOH(aq) + HCl(aq) → NaCl(aq) + H₂O(l)',
+      'Measure the temperature change for: Na₂CO₃(s) + 2HCl(aq) → 2NaCl(aq) + H₂O(l) + CO₂(g)',
+      'Measure the temperature change for: Na₂CO₃(s) + 2NaOH(aq) → ...',
+      'Apply Hess\'s Law: ΔH₁ = ΔH₂ + ΔH₃',
+      'Calculate experimental vs theoretical values and determine % error.'
+    ],
+    riskAssessment:[
+      {hazard:'Sodium hydroxide solution', risk:'Corrosive; burns to skin and eyes', level:'high', control:'Wear goggles and chemical-resistant gloves; wash spills immediately; have eye wash available.'},
+      {hazard:'Hydrochloric acid', risk:'Corrosive; irritant fumes', level:'high', control:'Wear goggles and gloves; work in ventilated area; do not inhale vapour.'},
+      {hazard:'Sodium carbonate', risk:'Irritant; reacts with acids to produce CO₂', level:'low', control:'Wear goggles; add to acid cautiously to avoid vigorous effervescence.'},
+      {hazard:'Exothermic reactions — heat generated', risk:'Burns from hot solution', level:'med', control:'Use insulated calorimeter; do not touch calorimeter with bare hands; monitor temperature.'}
+    ],
+    observation:'Measured enthalpy values match the theoretically predicted total.',
+    conclusion:"Hess's Law states that enthalpy change is independent of pathway — only initial and final states matter.",
+    realLife:"Hess's Law allows chemists to calculate enthalpy changes for reactions too dangerous or slow to measure directly.",
+    quiz:[
+      {q:"Hess's Law states that enthalpy change depends on...", opts:['The reaction pathway','Initial and final states only','Temperature only','Activation energy'], ans:1},
+      {q:'What does a negative ΔH value indicate?', opts:['Endothermic reaction','Exothermic reaction','Equilibrium','Neutralisation'], ans:1}
+    ]
+  },
+  {
+    id:24, ks:'ks5', title:'Redox Titrations',subtitle:'Manganate & Reducing Agents',
+    subject:'Chemistry', subjectColor:'var(--accent-chem)',
+    tags:['redox','titration','manganate','oxidation'],
+    desc:'Determine the concentration of iron(II) ions using a potassium manganate(VII) titration.',
+    objective:'Perform a redox titration and use oxidation state changes to write half-equations and overall ionic equations.',
+    materials:['Potassium manganate(VII) solution (KMnO₄)','Iron(II) sulfate solution','Dilute sulfuric acid','Burette','Pipette (25ml)','Conical flask','Retort stand'],
+    procedure:[
+      'Acidify 25ml of iron(II) sulfate solution with dilute H₂SO₄ in a conical flask.',
+      'Fill the burette with KMnO₄ and record the initial reading.',
+      'Add KMnO₄ drop by drop, swirling constantly.',
+      'The endpoint is when one drop of KMnO₄ turns the solution permanently pale pink.',
+      'Record the titre and repeat for concordant results.',
+      'Calculate [Fe²⁺] using the 5:1 mole ratio (Fe²⁺:MnO₄⁻).'
+    ],
+    riskAssessment:[
+      {hazard:'Potassium manganate(VII) KMnO₄', risk:'Strong oxidiser; stains skin/clothing; irritant', level:'high', control:'Wear goggles and gloves; do not allow contact with organic material; dispose as chemical waste.'},
+      {hazard:'Dilute sulfuric acid', risk:'Corrosive; irritant', level:'med', control:'Wear goggles and gloves; handle carefully; wash spills immediately.'},
+      {hazard:'Iron(II) sulfate solution', risk:'Irritant', level:'low', control:'Wear gloves; wash hands after handling.'}
+    ],
+    observation:'Solution decolourises as MnO₄⁻ is reduced to Mn²⁺; endpoint is a permanent faint pink.',
+    conclusion:'MnO₄⁻ is reduced (gains electrons) and Fe²⁺ is oxidised. The mole ratio 1 MnO₄⁻ : 5 Fe²⁺ allows calculation of concentration.',
+    realLife:'Redox titrations are used to determine iron content in food supplements and water quality testing.',
+    quiz:[
+      {q:'What colour is potassium manganate(VII) solution?', opts:['Blue','Orange','Purple/violet','Colourless'], ans:2},
+      {q:'In the redox titration, which species is oxidised?', opts:['MnO₄⁻','Fe³⁺','Fe²⁺','SO₄²⁻'], ans:2}
+    ]
+  },
+  {
+    id:25, ks:'ks5', title:'Heart Dissection',subtitle:'Cardiac Structure',
+    subject:'Biology', subjectColor:'var(--accent-bio)',
+    tags:['heart','dissection','circulation'],
+    desc:'Dissect a mammalian heart to identify its chambers, valves, and blood vessels.',
+    objective:'Identify the key structural features of the mammalian heart and relate structure to function.',
+    materials:['Mammalian heart (lamb or pig)','Dissection board','Scalpel','Forceps','Scissors','Gloves & goggles'],
+    procedure:[
+      'Put on PPE before handling the specimen.',
+      'Identify the exterior features: coronary arteries, left/right ventricles, atria.',
+      'Make a longitudinal cut to expose the interior chambers.',
+      'Identify the bicuspid and tricuspid valves, semi-lunar valves.',
+      'Compare the thickness of left vs right ventricular walls.',
+      'Probe the coronary vessels with a dissecting needle.'
+    ],
+    riskAssessment:[
+      {hazard:'Scalpel', risk:'Lacerations to hands', level:'high', control:'Always cut away from the body; keep fingers clear of the blade; use on a non-slip dissection board; resheath immediately after use.'},
+      {hazard:'Biological specimen (animal tissue)', risk:'Infection risk from pathogens (Salmonella, E. coli)', level:'med', control:'Wear gloves; do not touch face during dissection; wash hands thoroughly with soap after; dispose of tissue in yellow biohazard bag.'},
+      {hazard:'Preservation fluid (formalin-fixed specimens)', risk:'Toxic; irritant to eyes and skin', level:'high', control:'Wear goggles and gloves; work in ventilated area; do not inhale fumes — use freshly sourced specimens where possible.'},
+      {hazard:'Dissecting scissors / forceps', risk:'Puncture or cut', level:'low', control:'Handle pointed instruments carefully; point downward when not in use.'}
+    ],
+    observation:'The left ventricle wall is significantly thicker than the right ventricle.',
+    conclusion:'The left ventricle is thicker because it must pump blood around the entire body at higher pressure; the right only pumps to the lungs.',
+    realLife:'Surgeons must understand cardiac anatomy in detail for bypass operations and valve replacements.',
+    quiz:[
+      {q:'Why is the left ventricular wall thicker than the right?', opts:['It pumps blood to the lungs','It pumps blood around the whole body','It receives blood from the body','It is the smaller chamber'], ans:1},
+      {q:'Which valve separates the left atrium and ventricle?', opts:['Tricuspid','Semi-lunar','Bicuspid','Aortic'], ans:2}
+    ]
+  },
+  {
+    id:26, ks:'ks5', title:'Ripple Tank',subtitle:'Wave Properties',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['waves','refraction','diffraction'],
+    desc:'Use a ripple tank to observe and measure reflection, refraction, and diffraction of water waves.',
+    objective:'Investigate the properties of transverse waves using a ripple tank.',
+    materials:['Ripple tank with motor','Stroboscope','Ruler','Barriers (straight and curved)','Lamp & screen'],
+    procedure:[
+      'Set up the ripple tank with a thin layer of water.',
+      'Produce straight waves using the straight dipper.',
+      'Place a straight barrier and observe reflected waves.',
+      'Create a shallow region with a submerged block to observe refraction.',
+      'Use a barrier with a small gap to observe diffraction.',
+      'Measure wavelength using the stroboscope to freeze the waves.'
+    ],
+    riskAssessment:[
+      {hazard:'Water and electrical equipment', risk:'Electric shock', level:'high', control:'Ensure the lamp and motor are raised above any water level; never use mains equipment near water without proper insulation; use low-voltage motor.'},
+      {hazard:'Water spills on bench', risk:'Slip hazard; damage to equipment', level:'med', control:'Place ripple tank on a tray; wipe spills immediately; keep electrical leads away from water.'},
+      {hazard:'Stroboscope light (flickering)', risk:'Epileptic seizure risk in susceptible individuals', level:'med', control:'Warn students before use; ensure no students with photosensitive epilepsy are present; limit exposure time.'}
+    ],
+    observation:'Waves change direction at boundaries; spread through small gaps; reflect off barriers.',
+    conclusion:'All waves undergo reflection, refraction, and diffraction. Speed changes cause refraction; passing through narrow gaps causes diffraction.',
+    realLife:'Diffraction of radio waves around buildings allows mobile signal to reach inside structures.',
+    quiz:[
+      {q:'What causes refraction of waves?', opts:['Change in frequency','Change in amplitude','Change in speed','Change in wavelength only'], ans:2},
+      {q:'Diffraction is most pronounced when the gap size is...', opts:['Much larger than wavelength','Equal to or smaller than wavelength','Zero','Irrelevant'], ans:1}
+    ]
+  },
+  {
+    id:27, ks:'ks5', title:'Free Fall App',subtitle:'Measuring g',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['free fall','gravity','acceleration','g'],
+    desc:'Use a free-fall app or light gates to determine the acceleration due to gravity (g).',
+    objective:'Measure the acceleration due to gravity experimentally and evaluate sources of error.',
+    materials:['Steel ball bearing','Electromagnet release','Light gates (or free-fall timer app)','Metre ruler','Clamp stand','Interface and data logger'],
+    procedure:[
+      'Set up the electromagnet to hold the ball bearing at a measured height above the lower light gate.',
+      'Cut the current to the electromagnet to release the ball; the timer starts as the ball passes the first gate.',
+      'Record the time for the ball to fall between the two light gates.',
+      'Calculate g using: s = ½gt² (rearranged: g = 2s/t²).',
+      'Repeat from different heights and plot 2s vs t² — the gradient equals g.',
+      'Compare your result to 9.81 m/s² and discuss sources of error.'
+    ],
+    riskAssessment:[
+      {hazard:'Falling ball bearing', risk:'Impact injury if not caught; falls on feet', level:'med', control:'Place a cushioned tray below the apparatus; ensure no one\'s hands or feet are beneath the drop zone.'},
+      {hazard:'Electromagnet (low voltage)', risk:'Mild shock if incorrectly wired', level:'low', control:'Check wiring with teacher before switch on; use appropriate low-voltage power supply.'},
+      {hazard:'Clamp stand at height', risk:'Equipment toppling', level:'low', control:'Ensure stand is stable; do not position at edge of bench.'}
+    ],
+    observation:'Time of fall increases with height. Plot of 2s vs t² is a straight line through the origin with gradient ≈ 9.81 m/s².',
+    conclusion:'The gradient of the 2s vs t² graph gives the experimental value of g. Any deviation from 9.81 m/s² is due to air resistance, reaction time, or measurement error.',
+    realLife:'Engineers use the value of g to design roller coasters, bridges, and calculate safe load limits.',
+    quiz:[
+      {q:'What formula is used to calculate g from free-fall data?', opts:['g = v/t','g = 2s/t²','g = st²/2','g = F/m'], ans:1},
+      {q:'What is the accepted value of g on Earth\'s surface?', opts:['9.81 m/s²','10.0 m/s²','8.5 m/s²','12 m/s²'], ans:0}
+    ]
+  },
+  {
+    id:28, ks:'ks5', title:'Viscosity',subtitle:'Flow of Fluids',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['viscosity','Stokes\' law','drag','terminal velocity'],
+    desc:'Measure the viscosity of a fluid by dropping ball bearings through it and observing terminal velocity.',
+    objective:"Apply Stokes' Law to calculate the viscosity of a fluid from terminal velocity measurements.",
+    materials:['Tall measuring cylinder filled with glycerol (or golden syrup)','Steel ball bearings (various sizes)','Ruler','Stopwatch','Magnet (to retrieve balls)','Thermometer'],
+    procedure:[
+      'Fill the measuring cylinder with glycerol and mark two lines 10 cm apart well below the surface.',
+      'Drop a ball bearing gently into the fluid.',
+      'Time how long the ball takes to travel between the two marks (terminal velocity section).',
+      'Calculate terminal velocity: v = distance ÷ time.',
+      'Apply Stokes\' Law: η = (2r²(ρ_ball − ρ_fluid)g) / (9v) to find viscosity η.',
+      'Repeat at different temperatures to show effect on viscosity.'
+    ],
+    riskAssessment:[
+      {hazard:'Glycerol / syrup spills', risk:'Slip hazard; sticky surfaces', level:'low', control:'Work over a tray; wipe spills immediately; place measuring cylinder in a stable stand.'},
+      {hazard:'Ball bearings', risk:'Rolling underfoot; small choking risk', level:'low', control:'Keep ball bearings in a container; collect all dropped bearings; do not eat or put near mouth.'},
+      {hazard:'Tall measuring cylinder', risk:'Toppling; glass breakage', level:'med', control:'Secure the cylinder in a clamp stand; do not leave unattended; use plastic cylinder where possible.'}
+    ],
+    observation:'Smaller balls and higher temperature result in faster terminal velocity; glycerol becomes less viscous when heated.',
+    conclusion:"Terminal velocity occurs when drag force equals weight. Stokes' Law allows viscosity to be calculated from terminal velocity if the ball is small and velocity is low.",
+    realLife:'Engine oil viscosity grades (e.g. 5W-30) are determined using similar principles — oil must flow well at low temperatures but not thin out at high temperatures.',
+    quiz:[
+      {q:'What condition is reached when an object falls at constant speed through a fluid?', opts:['Maximum velocity','Terminal velocity','Free fall','Stokes velocity'], ans:1},
+      {q:'How does increasing temperature generally affect the viscosity of a liquid?', opts:['Increases it','Has no effect','Decreases it','Doubles it'], ans:2}
+    ]
+  },
+  {
+    id:29, ks:'ks5', title:'Combination of Springs',subtitle:'Series & Parallel',
+    subject:'Physics', subjectColor:'var(--accent-phys)',
+    tags:['springs','series','parallel','spring constant'],
+    desc:'Investigate how combining springs in series and parallel affects the overall spring constant.',
+    objective:'Derive and verify expressions for the effective spring constant of springs in series and parallel.',
+    materials:['Identical springs (at least 4)','Clamp stand','Ruler','Known masses (100g)','Mass hanger'],
+    procedure:[
+      'Determine the spring constant of a single spring using F = kx.',
+      'Connect two identical springs in series and measure the effective spring constant.',
+      'Connect two identical springs in parallel and measure the effective spring constant.',
+      'Compare measured values with theoretical predictions: 1/k_series = 1/k₁ + 1/k₂; k_parallel = k₁ + k₂.',
+      'Extend to 3 springs in various combinations.'
+    ],
+    riskAssessment:[
+      {hazard:'Falling masses', risk:'Impact to feet; bruising', level:'med', control:'Place a padded mat below the experiment; add masses slowly; stand clear while adding loads.'},
+      {hazard:'Springs snapping back', risk:'Spring recoil; eye injury', level:'med', control:'Wear safety goggles; do not exceed the elastic limit; stand to the side, not directly above.'},
+      {hazard:'Overloaded springs', risk:'Permanent deformation; spring flies off', level:'low', control:'Do not exceed maximum recommended load; check spring attachment points are secure before adding masses.'}
+    ],
+    observation:'Springs in series produce a larger extension (softer system); springs in parallel produce a smaller extension (stiffer system) for the same load.',
+    conclusion:'For springs in series: 1/k_eff = 1/k₁ + 1/k₂ (k_eff < individual k). For parallel: k_eff = k₁ + k₂ (k_eff > individual k). This mirrors capacitors (parallel) and resistors (series) in electrical circuits.',
+    realLife:'Vehicle suspension engineers choose spring configurations to balance ride comfort (soft = series) with load-bearing (stiff = parallel).',
+    quiz:[
+      {q:'Two identical springs (k = 10 N/m each) in parallel have a combined spring constant of...', opts:['5 N/m','10 N/m','20 N/m','40 N/m'], ans:2},
+      {q:'Two identical springs (k = 10 N/m each) in series have a combined spring constant of...', opts:['5 N/m','10 N/m','20 N/m','40 N/m'], ans:0}
+    ]
+  },
+];
+
+// ========================
+// QUIZZES
+// ========================
+const quizBank = {
+  ks3: [
+    {q:'What colour does iodine turn in the presence of starch?', opts:['Yellow','Blue-black','Red','Orange'], ans:1},
+    {q:'What is the formula for density?', opts:['mass + volume','mass × volume','mass ÷ volume','volume ÷ mass'], ans:2},
+    {q:'What is the pH value of a neutral solution?', opts:['0','14','7','5'], ans:2},
+    {q:'Which reagent tests for protein?', opts:['Iodine','Biuret','Benedicts','Ethanol'], ans:1},
+    {q:'Which Group 1 metal reacts most vigorously with water?', opts:['Lithium','Sodium','Potassium','They are equal'], ans:2},
+    {q:'Why do metals conduct electricity?', opts:['They are shiny','They have free electrons','They are dense','They contain water'], ans:1},
+    {q:'What gas is released when Group 1 metals react with water?', opts:['Oxygen','Carbon dioxide','Hydrogen','Nitrogen'], ans:2},
+    {q:'An object with density 0.8 g/cm³ placed in water will...', opts:['Sink','Float','Dissolve','Stay fixed'], ans:1},
+    {q:'What is used to measure the volume of an irregular solid?', opts:['Ruler','Protractor','Water displacement','Thermometer'], ans:2},
+    {q:'Which food test uses ethanol to detect fats?', opts:['Benedicts','Biuret','Iodine','Emulsion test'], ans:3}
+  ],
+  ks4: [
+    {q:'At which electrode does reduction occur in electrolysis?', opts:['Anode','Cathode','Both','Neither'], ans:1},
+    {q:'In osmosis, water moves from...', opts:['Low to high water potential','High to low water potential','High to low temperature','Random direction'], ans:1},
+    {q:'What is the optimum temperature for most human enzymes?', opts:['20°C','37°C','60°C','100°C'], ans:1},
+    {q:'How is Rf value calculated in chromatography?', opts:['Distance of spot ÷ solvent front','Solvent front ÷ distance of spot','Mass ÷ volume','Speed × time'], ans:0},
+    {q:'Increasing concentration speeds up reaction rate by...', opts:['Adding energy','More frequent collisions','Lowering activation energy','Cooling particles'], ans:1},
+    {q:'What colour does phenolphthalein turn in an alkaline solution?', opts:['Yellow','Colourless','Pink','Blue'], ans:2},
+    {q:'What does the gradient of a velocity-time graph represent?', opts:['Speed','Distance','Acceleration','Weight'], ans:2},
+    {q:'The law of reflection states that angle of incidence equals...', opts:['90°','Angle of refraction','Angle of reflection','The critical angle'], ans:2},
+    {q:"What is the equation for Hooke's Law?", opts:['F = ma','F = kx','F = mv','E = mc²'], ans:1},
+    {q:'Magnetic field lines outside a bar magnet travel from...', opts:['South to north','North to south','In spirals','Randomly'], ans:1}
+  ],
+  ks5: [
+    {q:"Hess's Law says enthalpy change depends on...", opts:['Pathway taken','Initial and final states','Catalyst used','Temperature only'], ans:1},
+    {q:'Refraction of waves is caused by a change in...', opts:['Frequency','Amplitude','Speed','Colour'], ans:2},
+    {q:'Why is the left ventricle wall thicker than the right?', opts:['It handles more blood','It pumps blood around the whole body','It is older','It is closer to the aorta'], ans:1},
+    {q:'In a redox titration, KMnO₄ acts as...', opts:['A reducing agent','An oxidising agent','A catalyst','A buffer'], ans:1},
+    {q:'What formula is used to calculate g from free-fall data?', opts:['g = v/t','g = 2s/t²','g = st²/2','g = F/m'], ans:1},
+    {q:'How does heating a liquid generally affect its viscosity?', opts:['Increases it','No effect','Decreases it','Doubles it'], ans:2},
+    {q:'Two springs (k = 10 N/m each) in series have a combined k of...', opts:['5 N/m','10 N/m','20 N/m','40 N/m'], ans:0},
+    {q:'A negative ΔH value indicates a reaction that is...', opts:['Endothermic','Exothermic','Neutral','Slow'], ans:1},
+    {q:'What colour is potassium manganate(VII) solution?', opts:['Blue','Orange','Purple/violet','Colourless'], ans:2},
+    {q:'Terminal velocity occurs when...', opts:['Speed is maximum','Drag equals weight','Acceleration is greatest','All forces are zero'], ans:1}
+  ]
+};
+
+// ========================
+// STATE
+// ========================
+let currentFilter = 'all';
+let activeQuizKey = 'ks3';
+let quizAnswered = {};
+let quizScore = 0;
+
+// ========================
+// RENDER CARDS
+// ========================
+function renderCards(filter) {
+  const grid = document.getElementById('lab-grid');
+  const filtered = filter === 'all' ? experiments : experiments.filter(e => e.ks === filter);
+  grid.innerHTML = '';
+  filtered.forEach((exp, i) => {
+    const card = document.createElement('div');
+    card.className = 'lab-card';
+    card.style.setProperty('--card-accent', exp.subjectColor);
+    card.style.animationDelay = (i * 0.07) + 's';
+    card.innerHTML = `
+      <div class="card-subject">${exp.subject}</div>
+      <div class="card-title">${exp.title}</div>
+      <div class="card-desc">${exp.desc}</div>
+      <div class="card-tags">${exp.tags.map(t=>`<span class="card-tag">${t}</span>`).join('')}</div>
+      <div class="card-footer">
+        <span class="card-ks">${exp.ks.toUpperCase()}</span>
+        <div class="card-arrow">→</div>
+      </div>
+    `;
+    card.onclick = () => openModal(exp.id);
+    grid.appendChild(card);
+  });
+}
+
+// ========================
+// FILTER
+// ========================
+function filterKS(ks, btn) {
+  currentFilter = ks;
+  document.querySelectorAll('.ks-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards(ks);
+}
+
+// ========================
+// MODAL
+// ========================
+function openModal(id) {
+  const exp = experiments.find(e => e.id === id);
+  if (!exp) return;
+  document.getElementById('modal-subject').style.color = exp.subjectColor;
+  document.getElementById('modal-subject').textContent = `${exp.subject} · ${exp.ks.toUpperCase()}`;
+  document.getElementById('modal-title').textContent = exp.title + (exp.subtitle ? ` — ${exp.subtitle}` : '');
+
+  const body = document.getElementById('modal-body');
+  const riskRows = exp.riskAssessment ? exp.riskAssessment.map(r => `
+    <tr>
+      <td>${r.hazard}</td>
+      <td>${r.risk}</td>
+      <td><span class="risk-badge risk-${r.level}">${r.level === 'low' ? 'Low' : r.level === 'med' ? 'Medium' : 'High'}</span></td>
+      <td>${r.control}</td>
+    </tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted);text-align:center;">No risk assessment on file.</td></tr>';
+
+  body.innerHTML = `
+    <div class="exp-section">
+      <h3>🎯 Objective</h3>
+      <p>${exp.objective}</p>
+    </div>
+    <div class="exp-section">
+      <h3>🧪 Materials</h3>
+      <ul>${exp.materials.map(m=>`<li>${m}</li>`).join('')}</ul>
+    </div>
+    <div class="exp-section">
+      <h3>📋 Procedure</h3>
+      <ol>${exp.procedure.map(p=>`<li>${p}</li>`).join('')}</ol>
+    </div>
+    <div class="exp-section">
+      <h3>⚠️ Risk Assessment</h3>
+      <table class="risk-table">
+        <thead><tr><th>Hazard</th><th>Risk</th><th>Level</th><th>Control Measure</th></tr></thead>
+        <tbody>${riskRows}</tbody>
+      </table>
+    </div>
+    <div class="exp-section">
+      <h3>🎬 Video Demonstration</h3>
+      <div class="video-placeholder">
+        <span class="play-icon">▶</span>
+        Video link will appear here<br/>
+        <small style="opacity:0.6;">Upload via OneDrive or paste a YouTube link</small>
+      </div>
+    </div>
+    <div class="exp-section">
+      <h3>👁 Observation</h3>
+      <p>${exp.observation}</p>
+    </div>
+    <div class="exp-section">
+      <h3>💡 Conclusion</h3>
+      <p>${exp.conclusion}</p>
+    </div>
+    <div class="exp-section">
+      <h3>🌍 Real-Life Application</h3>
+      <p>${exp.realLife}</p>
+    </div>
+    <div class="exp-section">
+      <h3>❓ Practice Questions</h3>
+      <div class="quiz-section">
+        ${exp.quiz.map((q,qi)=>`
+          <div class="quiz-q" id="modal-q-${qi}">
+            <p>Q${qi+1}: ${q.q}</p>
+            <div class="quiz-options">
+              ${q.opts.map((o,oi)=>`
+                <button class="quiz-opt" onclick="checkModalAnswer(${qi},${oi},${q.ans})">${o}</button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function checkModalAnswer(qi, chosen, correct) {
+  const container = document.getElementById(`modal-q-${qi}`);
+  const btns = container.querySelectorAll('.quiz-opt');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === correct) btn.classList.add('correct');
+    else if (i === chosen && chosen !== correct) btn.classList.add('wrong');
+  });
+}
+
+function closeModal(event) {
+  if (event && event.target !== document.getElementById('modal')) return;
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ========================
+// PAGE NAV
+// ========================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'browse') renderCards(currentFilter);
+  if (name === 'quiz') loadQuiz(activeQuizKey, document.querySelector('.page#page-quiz .ks-tab.active'));
+  window.scrollTo(0, 0);
+}
+
+// ========================
+// QUIZ ZONE
+// ========================
+function loadQuiz(key, btn) {
+  activeQuizKey = key;
+  quizAnswered = {};
+  quizScore = 0;
+  if (btn) {
+    document.querySelectorAll('#page-quiz .ks-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const questions = quizBank[key];
+  const container = document.getElementById('quiz-container');
+  const result = document.getElementById('quiz-result');
+  result.style.display = 'none';
+  container.innerHTML = questions.map((q,i) => `
+    <div class="quiz-q" id="zone-q-${i}" style="margin-bottom:1rem;">
+      <p>Q${i+1}: ${q.q}</p>
+      <div class="quiz-options">
+        ${q.opts.map((o,oi) => `
+          <button class="quiz-opt" onclick="answerZone(${i},${oi},${q.ans})">${o}</button>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function answerZone(qi, chosen, correct) {
+  if (quizAnswered[qi] !== undefined) return;
+  quizAnswered[qi] = chosen;
+  if (chosen === correct) quizScore++;
+  const container = document.getElementById(`zone-q-${qi}`);
+  const btns = container.querySelectorAll('.quiz-opt');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === correct) btn.classList.add('correct');
+    else if (i === chosen) btn.classList.add('wrong');
+  });
+  const total = quizBank[activeQuizKey].length;
+  if (Object.keys(quizAnswered).length === total) {
+    setTimeout(() => {
+      document.getElementById('quiz-score').textContent = `${quizScore} / ${total}`;
+      document.getElementById('quiz-result').style.display = 'block';
+    }, 600);
+  }
+}
+
+function resetQuiz() {
+  loadQuiz(activeQuizKey, null);
+}
+
+// ========================
+// INIT
+// ========================
+renderCards('all');
+loadQuiz('ks3', null);
+</script>
+</body>
+</html>
